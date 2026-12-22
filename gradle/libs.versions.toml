@@ -33,6 +33,8 @@ sqldelight = "2.4.1"
 kotest = "6.3.0"
 konsist = "0.18.1"
 mokkery = "3.6.0"
+# PostHog's Gradle plugin for the Android app, versioned apart from the SDK.
+posthog-android-plugin = "1.10.2"
 posthog-kmp = "1.3.1"
 compose-screenshot = "0.0.1-alpha16"
 
@@ -144,6 +146,7 @@ kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", versio
 koinCompiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-plugin" }
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 mokkery = { id = "dev.mokkery", version.ref = "mokkery" }
+posthogAndroid = { id = "com.posthog.android", version.ref = "posthog-android-plugin" }
 composeScreenshot = { id = "com.android.compose.screenshot", version.ref = "compose-screenshot" }
 
 # Convention plugins

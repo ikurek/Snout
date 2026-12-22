@@ -1,9 +1,12 @@
+import com.posthog.android.PostHogCliExecTask
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.composeScreenshot)
+    // Gives a build R8 shrank the id of its mapping, sent with each stack trace, and uploads the mapping (below).
+    alias(libs.plugins.posthogAndroid)
 }
 
 android {
@@ -72,6 +75,16 @@ android {
 
     // The screenshot test plugin refuses to apply unless this and the same flag in gradle.properties are both set.
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
+}
+
+// PostHog reads a store build's stack traces with R8's mapping, which the plugin uploads with hog, PostHog's CLI,
+// once a shrunk variant is assembled or bundled. Only a build that has the key uploads: Codemagic's deploy_release,
+// which installs hog. Anywhere else the upload is skipped, so a release build on a contributor's machine or of a
+// fork, where hog is not installed either, neither fails nor uploads.
+tasks.withType<PostHogCliExecTask>().configureEach {
+    // Held by the task, not by this script, which the configuration cache cannot keep.
+    val hasHogKey = providers.environmentVariable("HOG_PERSONAL_API_KEY").map { it.isNotBlank() }.orElse(false)
+    onlyIf("HOG_PERSONAL_API_KEY is set") { hasHogKey.get() }
 }
 
 // Previews show times in the system time zone, so screenshots render in UTC to come out the same on every machine.

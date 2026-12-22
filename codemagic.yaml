@@ -24,6 +24,26 @@ definitions:
         set -e # exit on first failed command
         # 1.2.3 is 10203 on both platforms, as androidApp/build.gradle.kts computes it.
         echo "VERSION_CODE=$(echo "$CM_TAG" | awk -F. '{ print $1 * 10000 + $2 * 100 + $3 }')" >> "$CM_ENV"
+    - &install-hog
+      name: Install hog, PostHog's CLI
+      # It uploads what PostHog reads a store build's stack traces with: R8's mapping, by PostHog's Gradle plugin
+      # once the bundle is built (androidApp/build.gradle.kts), and the dSYMs, below. Into ~/.local/bin, where
+      # both look for it. Pinned, so that hog only changes when this line does. Without HOG_PERSONAL_API_KEY
+      # nothing is installed and both uploads are skipped: the release itself does not depend on the key. With
+      # it, a missing host or project id stops the build here, before anything is built.
+      script: |
+        #!/usr/bin/env sh
+        set -e # exit on first failed command
+        if [ -z "$HOG_PERSONAL_API_KEY" ]; then
+          echo "HOG_PERSONAL_API_KEY is not set: this build uploads no symbols to PostHog."
+          exit 0
+        fi
+        if [ -z "$HOG_HOST" ] || [ -z "$HOG_PROJECT_ID" ]; then
+          echo "HOG_PERSONAL_API_KEY is set, but HOG_HOST or HOG_PROJECT_ID is not: add them to the posthog group."
+          exit 1
+        fi
+        curl -fsSL https://releases.posthog.com/hog/install.sh | sh -s -- --version 1.3.4
+        "$HOME/.local/bin/hog" --version
     - &generate-release-notes
       name: Generate release notes since the last tag
       script: |
@@ -62,6 +82,28 @@ definitions:
           --scheme iosApp \
           --config Release \
           --archive-xcargs "CURRENT_PROJECT_VERSION=$VERSION_CODE MARKETING_VERSION=$CM_TAG"
+    - &ios-upload-symbols
+      name: Upload the iOS build's dSYMs to PostHog
+      # hog is run on the archive: the dSYM bundles, under the release the app reports as.
+      script: |
+        #!/usr/bin/env sh
+        set -e # exit on first failed command
+        if [ -z "$HOG_PERSONAL_API_KEY" ]; then
+          echo "HOG_PERSONAL_API_KEY is not set: skipping the dSYM upload."
+          exit 0
+        fi
+        # The archive build-ipa keeps, or else xcodebuild's own copy, which the artifacts below take.
+        set -- build/ios/xcarchive/*.xcarchive/dSYMs/*.dSYM
+        if [ ! -d "$1" ]; then
+          DERIVED_DATA="$HOME/Library/Developer/Xcode/DerivedData"
+          set -- "$DERIVED_DATA"/*/Build/Intermediates.noindex/ArchiveIntermediates/*/BuildProductsPath/*/*.dSYM
+        fi
+        if [ ! -d "$1" ]; then
+          echo "The archive has no dSYM: PostHog could not read this build's stack traces."
+          exit 1
+        fi
+        "$HOME/.local/bin/hog" error-tracking upload "$@" --kind dsym \
+          --release-name com.nightcode.snout --release-version "$CM_TAG" --build "$VERSION_CODE" -o text
 workflows:
   deploy_release:
     name: Release to Google Play, TestFlight and GitHub
@@ -74,6 +116,9 @@ workflows:
         - google-play
         - github
         # POSTHOG_PROJECT_TOKEN (phc_…) and POSTHOG_HOST of Snout's own PostHog project: only store builds report.
+        # And what hog uploads the symbols of both builds with: HOG_PERSONAL_API_KEY (phx_…), a personal API key
+        # with the scope error_tracking:write, HOG_HOST, the project's app host (https://eu.posthog.com or
+        # https://us.posthog.com, never the ingestion host POSTHOG_HOST names), and HOG_PROJECT_ID, its id.
         - posthog
       android_signing:
         - snout-keystore
@@ -90,10 +135,12 @@ workflows:
     scripts:
       - *set-sdk-location
       - *set-version-code
+      - *install-hog
       - *generate-release-notes
       - *ios-use-profiles
       - *android-build-release
       - *ios-build-release
+      - *ios-upload-symbols
     artifacts:
       - androidApp/build/outputs/bundle/release/*.aab
       - androidApp/build/outputs/apk/release/*.apk

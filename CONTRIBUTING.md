@@ -94,6 +94,11 @@ Only release builds with Snout's PostHog project token report usage and errors. 
 `posthog.project.token` and `posthog.host` in `local.properties`. Without them, and in every debug build, PostHog is
 never started.
 
+The release also uploads what PostHog reads its stack traces with: R8's mapping and the iOS dSYMs, with `hog`,
+PostHog's CLI. That needs `HOG_PERSONAL_API_KEY` (a personal API key with the scope `error_tracking:write`),
+`HOG_HOST` and `HOG_PROJECT_ID` in the same Codemagic group. Without them, as in a local build or a fork, nothing is
+uploaded and the build is otherwise the same.
+
 ## Pull requests
 
 - Keep each pull request to one change, with focused commits whose subject says what changed in the imperative

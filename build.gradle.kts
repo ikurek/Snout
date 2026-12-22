@@ -15,6 +15,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization) apply false
     alias(libs.plugins.koinCompiler) apply false
     alias(libs.plugins.mokkery) apply false
+    alias(libs.plugins.posthogAndroid) apply false
     alias(libs.plugins.sqldelight) apply false
     alias(libs.plugins.composeScreenshot) apply false
 }
