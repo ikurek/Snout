@@ -30,6 +30,8 @@ detekt {
 
 tasks.withType<Detekt>().configureEach {
     exclude("**/build/**")
+    // Agent worktrees are other branches' checkouts; each is checked on its own branch.
+    exclude("**/.claude/**")
 }
 
 // Same sources and config as `detekt` (every Detekt task takes its settings from the extension), but fixing what it

@@ -7,7 +7,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format.DateTimeFormat
 import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.Padding
@@ -145,7 +145,7 @@ private fun localizedMonthNames(): MonthNames = MonthNames(
     december = stringResource(Res.string.month_december),
 )
 
-private fun Instant.local(): LocalDateTime = toLocalDateTime(TimeZone.currentSystemDefault())
+private fun Instant.local(): LocalDateTime = toLocalDateTime(TimeZoneContext.System.currentTimeZone())
 
 /** "January 2024" */
 @Composable
@@ -180,7 +180,7 @@ internal fun Instant.formatRelative(): String {
 @Composable
 internal fun lastDaysLabels(count: Int): List<String> {
     val format = dateFormats().dayMonth
-    val today = (LocalNow.current ?: Clock.System.now()).toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val today = (LocalNow.current ?: Clock.System.now()).toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
     return remember(format, today, count) {
         (count - 1 downTo 0).map { format.format(today.minus(it, DateTimeUnit.DAY)) }
     }
@@ -190,7 +190,7 @@ internal fun lastDaysLabels(count: Int): List<String> {
 @Composable
 internal fun Instant.formatLogTime(): String {
     val formats = dateFormats()
-    val zone = TimeZone.currentSystemDefault()
+    val zone = TimeZoneContext.System.currentTimeZone()
     val today = (LocalNow.current ?: Clock.System.now()).toLocalDateTime(zone).date
     val local = toLocalDateTime(zone)
     return (if (local.date != today) formats.dayMonthTimeWithSeconds else formats.timeWithSeconds).format(local)

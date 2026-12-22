@@ -9,9 +9,9 @@ class TelemetryFilterTest :
         val usageEvent = mapOf<String, Any?>("section" to "dashboards")
         val errorEvent = mapOf<String, Any?>(
             "\$exception_list" to listOf(
-                mapOf("type" to "SerializationException", "value" to "Unexpected JSON: {\"name\":\"Q3 revenue\"}"),
+                mapOf("type" to "SerializationException", "value" to """Unexpected JSON: {"name":"Q3 revenue"}"""),
             ),
-            "\$exception_message" to "Unexpected JSON: {\"name\":\"Q3 revenue\"}",
+            "\$exception_message" to """Unexpected JSON: {"name":"Q3 revenue"}""",
             "context" to "GET /api/projects/:id/insights/:id/",
         )
 

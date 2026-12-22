@@ -45,10 +45,19 @@ class FeatureFlagMapperTest :
             )
             val flag = dto.toFeatureFlag()
             flag.isRemoteConfiguration shouldBe true
-            flag.booleanPayload shouldBe "{\n  \"free_views\": 3,\n  \"offering\": \"lifetime\"\n}"
+            flag.booleanPayload shouldBe """
+                {
+                  "free_views": 3,
+                  "offering": "lifetime"
+                }
+            """.trimIndent()
             flag.variantPayload("control") shouldBe "plain"
             flag.variantPayload("test") shouldBe "42"
-            flag.variantPayload("raw") shouldBe "{\n  \"a\": 1\n}"
+            flag.variantPayload("raw") shouldBe """
+                {
+                  "a": 1
+                }
+            """.trimIndent()
             flag.variantPayload("text") shouldBe "not json"
         }
     })

@@ -58,7 +58,14 @@ internal fun CodeChip(text: String, modifier: Modifier = Modifier) {
 @PreviewLightDark
 @PreviewWrapper(ThemePreviewWrapper::class)
 @Composable
-fun CodeBlockPreview() = CodeBlock(text = "{\n  \"free_views\": 3,\n  \"offering\": \"lifetime_2026\"\n}")
+fun CodeBlockPreview() = CodeBlock(
+    text = """
+        {
+          "free_views": 3,
+          "offering": "lifetime_2026"
+        }
+    """.trimIndent(),
+)
 
 @PreviewLightDark
 @PreviewWrapper(ThemePreviewWrapper::class)

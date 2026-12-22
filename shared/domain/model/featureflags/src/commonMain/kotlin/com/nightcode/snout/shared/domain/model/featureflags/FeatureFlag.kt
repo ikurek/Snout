@@ -70,7 +70,13 @@ val TestFeatureFlag = FeatureFlag(
     createdBy = "Jane Doe",
     canEdit = true,
     isRemoteConfiguration = false,
-    payloads = mapOf("test" to "{\n  \"cta\": \"Buy now\"\n}"),
+    payloads = mapOf(
+        "test" to """
+            {
+              "cta": "Buy now"
+            }
+        """.trimIndent(),
+    ),
 )
 
 @TestData
@@ -83,5 +89,12 @@ val TestRemoteConfigFeatureFlag = TestFeatureFlag.copy(
     variants = emptyList(),
     tags = emptyList(),
     isRemoteConfiguration = true,
-    payloads = mapOf(FeatureFlag.BooleanPayloadKey to "{\n  \"free_views\": 3,\n  \"offering\": \"lifetime_2026\"\n}"),
+    payloads = mapOf(
+        FeatureFlag.BooleanPayloadKey to """
+            {
+              "free_views": 3,
+              "offering": "lifetime_2026"
+            }
+        """.trimIndent(),
+    ),
 )

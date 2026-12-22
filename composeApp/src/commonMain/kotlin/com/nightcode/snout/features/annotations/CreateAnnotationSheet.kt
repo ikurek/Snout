@@ -42,7 +42,8 @@ import com.nightcode.snout.designsystem.tokens.Spacing
 import com.nightcode.snout.shared.domain.model.common.DataError
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -74,12 +75,13 @@ internal fun CreateAnnotationSheet(
     onCreate: (content: String, dateMarker: Instant) -> Unit,
 ) {
     val contentState = rememberTextFieldState()
-    val timeZone = TimeZone.currentSystemDefault()
+    val timeZone = TimeZoneContext.System.currentTimeZone()
     var selectedDate by rememberSaveable {
         mutableStateOf(Clock.System.now().toLocalDateTime(timeZone).date.toString())
     }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
-    val dateMarker = LocalDate.parse(selectedDate).atTime(MarkerTime).toInstant(timeZone)
+    val dateMarker = LocalDate.parse(selectedDate).atTime(MarkerTime)
+        .toInstant(timeZone, TransitionHandler.USE_OFFSET_BEFORE)
 
     AnimatedBottomSheet(isVisible = isVisible, onDismissRequest = onDismiss) {
         CreateAnnotationContent(

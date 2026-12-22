@@ -3,7 +3,6 @@ package com.nightcode.snout.shared.telemetry.sdk
 import com.nightcode.snout.shared.telemetry.ErrorTracker
 import com.nightcode.snout.shared.telemetry.EventSink
 import com.nightcode.snout.shared.telemetry.TelemetrySwitch
-import com.posthog.kmp.ErrorTrackingConfig
 import com.posthog.kmp.PersonProfiles
 import com.posthog.kmp.PostHog
 import com.posthog.kmp.PostHogBeforeSend
@@ -65,26 +64,28 @@ internal class PostHogTelemetry(platform: TelemetryPlatform) :
     }
 
     private fun start(optOut: Boolean) {
-        val config = PostHogConfig(
-            projectToken = PostHogSettings.projectToken,
-            host = PostHogSettings.host,
-            captureScreenViews = false,
-            captureDeepLinks = false,
-            sendFeatureFlagEvent = false,
-            preloadFeatureFlags = false,
-            optOut = optOut,
-            personProfiles = PersonProfiles.NEVER,
+        val config = PostHogConfig(PostHogSettings.projectToken) {
+            host = PostHogSettings.host
+            captureScreenViews = false
+            captureDeepLinks = false
+            sendFeatureFlagEvent = false
+            preloadFeatureFlags = false
+            this.optOut = optOut
+            personProfiles = PersonProfiles.NEVER
             // The SDK's own events (opens, closes, crashes) pass here too, so this is where the switches hold.
             beforeSend = listOf(
                 PostHogBeforeSend { event ->
                     filteredProperties(event.event, event.properties, usage, errors)
-                        ?.let { event.copy(properties = it) }
+                        ?.let { event.copy { properties = it } }
                 },
-            ),
-            errorTracking = ErrorTrackingConfig(autoCapture = true, inAppIncludes = listOf("com.nightcode.snout")),
-            capturePushNotificationSubscriptions = false,
-            capturePushNotificationOpened = false,
-        )
+            )
+            errorTracking {
+                autoCapture = true
+                inAppIncludes = listOf("com.nightcode.snout")
+            }
+            capturePushNotificationSubscriptions = false
+            capturePushNotificationOpened = false
+        }
         PostHog.setup(config, context)
         started = true
     }
