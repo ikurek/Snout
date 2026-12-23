@@ -95,9 +95,10 @@ Only release builds with Snout's PostHog project token report usage and errors. 
 never started.
 
 The release also uploads what PostHog reads its stack traces with: R8's mapping and the iOS dSYMs, with `hog`,
-PostHog's CLI. That needs `HOG_PERSONAL_API_KEY` (a personal API key with the scope `error_tracking:write`),
-`HOG_HOST` and `HOG_PROJECT_ID` in the same Codemagic group. Without them, as in a local build or a fork, nothing is
-uploaded and the build is otherwise the same.
+PostHog's CLI, and marks itself in PostHog with an annotation, "Released 1.2.3". That needs `HOG_PERSONAL_API_KEY` (a
+personal API key with the scopes `error_tracking:write` and `annotation:write`), `HOG_HOST` and `HOG_PROJECT_ID` in
+the same Codemagic group. Without them, as in a local build or a fork, nothing is uploaded or marked and the build is
+otherwise the same.
 
 ## Pull requests
 
