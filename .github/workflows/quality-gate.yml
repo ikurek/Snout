@@ -69,6 +69,9 @@ jobs:
 
   screenshot-tests:
     name: Screenshot tests
+    # Not on pushes to master: the pull request already rendered the same tree, and macOS runners are often too
+    # scarce to pick the job up at all, which left master red for no fault of the code. The gate accepts the skip.
+    if: github.event_name != 'push'
     # The references are recorded on macOS; rendering on Linux can differ by a few pixels.
     runs-on: macos-latest
     steps:
