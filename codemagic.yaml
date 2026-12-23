@@ -72,6 +72,20 @@ definitions:
       name: Build Android release bundle and APK
       # The bundle goes to Google Play, the APK to the GitHub release.
       script: ./gradlew :androidApp:bundleRelease :androidApp:assembleRelease -PversionName=$CM_TAG
+    - &ios-compile-klibs
+      name: Compile the iOS klibs in the Gradle daemon
+      # gradle.properties runs Kotlin/Native in a process of its own, so that the release link has a heap to itself;
+      # that also starts one for each of some 86 klib compilations, minutes on this machine. Here they are compiled
+      # inside the daemon instead, and Xcode's build phases find them up to date and only link. Both daemons are
+      # stopped afterwards: what they hold is what the link then has, on a machine with 8 GB.
+      script: |
+        #!/usr/bin/env sh
+        set -e # exit on first failed command
+        ./gradlew :widgets:compileKotlinIosArm64 :composeApp:compileKotlinIosArm64 \
+          -Pkotlin.native.disableCompilerDaemon=false
+        ./gradlew --stop
+        # The Kotlin daemon outlives the Gradle daemon that started it.
+        pkill -f KotlinCompileDaemon || true
     - &ios-build-release
       name: Build iOS release IPA
       script: |
@@ -117,8 +131,9 @@ workflows:
         - github
         # POSTHOG_PROJECT_TOKEN (phc_…) and POSTHOG_HOST of Snout's own PostHog project: only store builds report.
         # And what hog uploads the symbols of both builds with: HOG_PERSONAL_API_KEY (phx_…), a personal API key
-        # with the scope error_tracking:write, HOG_HOST, the project's app host (https://eu.posthog.com or
-        # https://us.posthog.com, never the ingestion host POSTHOG_HOST names), and HOG_PROJECT_ID, its id.
+        # with the scopes error_tracking:write and, for the annotation that marks a release, annotation:write,
+        # HOG_HOST, the project's app host (https://eu.posthog.com or https://us.posthog.com, never the ingestion
+        # host POSTHOG_HOST names), and HOG_PROJECT_ID, its id.
         - posthog
       android_signing:
         - snout-keystore
@@ -139,6 +154,7 @@ workflows:
       - *generate-release-notes
       - *ios-use-profiles
       - *android-build-release
+      - *ios-compile-klibs
       - *ios-build-release
       - *ios-upload-symbols
     artifacts:
@@ -155,6 +171,31 @@ workflows:
       app_store_connect:
         auth: integration
       scripts:
+        - name: Mark the release in PostHog
+          script: |
+            #!/usr/bin/env sh
+            # An annotation, "Released 1.2.3", so that every chart shows where a version went out. Before the GitHub
+            # release, which stops at its first failure, and never failing itself: a release that is out must not
+            # be reported as failed because a marker was refused. As below, both files say that the build succeeded.
+            BUILT_APK=androidApp/build/outputs/apk/release/androidApp-release.apk
+            if [ ! -f "$BUILT_APK" ] || ! ls build/ios/ipa/*.ipa >/dev/null 2>&1; then
+              echo "No APK or IPA: the build failed, so nothing to mark."
+              exit 0
+            fi
+            if [ -z "$HOG_PERSONAL_API_KEY" ] || [ -z "$HOG_HOST" ] || [ -z "$HOG_PROJECT_ID" ]; then
+              echo "HOG_PERSONAL_API_KEY, HOG_HOST or HOG_PROJECT_ID is not set: skipping the annotation."
+              exit 0
+            fi
+            NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            # The answer repeats the key's owner, so it is not printed.
+            curl --silent --show-error --fail --output /dev/null \
+              --request POST \
+              --url "$HOG_HOST/api/projects/$HOG_PROJECT_ID/annotations/" \
+              --header "Authorization: Bearer $HOG_PERSONAL_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data "{\"content\":\"Released $CM_TAG\",\"date_marker\":\"$NOW\",\"scope\":\"project\"}" \
+              && echo "Marked $CM_TAG in PostHog." \
+              || echo "PostHog did not take the annotation for $CM_TAG: does the key have the scope annotation:write?"
         - name: Publish the GitHub release
           script: |
             #!/usr/bin/env sh
